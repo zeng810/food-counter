@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>餐點統計器</title>
+
+<style>
+    body{
+        font-family: sans-serif;
+        padding:20px;
+        background:#f5f5f5;
+    }
+
+    h1{
+        text-align:center;
+    }
+
+    textarea{
+        width:100%;
+        height:300px;
+        font-size:18px;
+        padding:10px;
+        border-radius:10px;
+        border:1px solid #ccc;
+        box-sizing:border-box;
+    }
+
+    button{
+        width:100%;
+        padding:15px;
+        margin-top:15px;
+        font-size:20px;
+        border:none;
+        border-radius:10px;
+        background:#007bff;
+        color:white;
+    }
+
+    #result{
+        margin-top:20px;
+        background:white;
+        padding:15px;
+        border-radius:10px;
+        white-space:pre-line;
+        font-size:18px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>餐點統計器</h1>
+
+<textarea id="input" placeholder="請輸入餐點..."></textarea>
+
+<button onclick="calculate()">開始計算</button>
+
+<div id="result"></div>
+
+<script>
+
+const menuPrices = {
+    80: ["炒飯","炒麵","炒青菜","高梨菜","高麗菜","青菜","蔥蛋","空心菜"],
+    100:["紫菜蛋花湯"],
+    150:["絲瓜蛤仔","炒蛤仔","炒中卷","客家小炒","蔥爆牛肉","蛤仔湯","炒螺肉","海鮮湯麵"],
+    180:["鹹豬肉"],
+    200:["胡椒魚","鹽烤魚","炒魷魚"],
+    250:["胡椒蝦","鹽烤蝦","炸蝦","燙蝦","蝦蛋","蛋蝦","鳳梨蝦球","大蝦扯蛋","鹹酥炸蝦"],
+    430:["麻辣小龍蝦"],
+    500:["烤雞"]
+};
+
+const dishPrice = {};
+
+for (const price in menuPrices){
+    menuPrices[price].forEach(dish=>{
+        dishPrice[dish] = Number(price);
+    });
+}
+
+function calculate(){
+
+    const text = document.getElementById("input").value;
+    const lines = text.split("\n");
+
+    let countByPrice = {};
+    let total = 0;
+    let totalDishes = 0;
+
+    const pattern = /^(.+?)[xX*]?(\d+)$/;
+    const tablePattern = /^(\d+桌[:：]?|邊\d+[:：]?|老闆桌[:：]?)/;
+
+    let output = "";
+
+    lines.forEach(line=>{
+
+        line = line.trim();
+
+        if(!line) return;
+
+        line = line.replace(/\..*$/, "");
+
+        if(tablePattern.test(line)){
+            line = line.replace(tablePattern,"").trim();
+            if(!line) return;
+        }
+
+        let dish = line;
+        let qty = 1;
+
+        const match = line.match(pattern);
+
+        if(match){
+            dish = match[1].trim();
+            qty = parseInt(match[2]);
+        }
+
+        if(dishPrice[dish]){
+
+            const price = dishPrice[dish];
+
+            if(!countByPrice[price]){
+                countByPrice[price] = 0;
+            }
+
+            countByPrice[price] += qty;
+
+            total += price * qty;
+            totalDishes += qty;
+
+        }else{
+            output += `❌ 找不到菜名: ${dish}\n`;
+        }
+
+    });
+
+    output += "\n===== 統計結果 =====\n";
+
+    Object.keys(countByPrice)
+        .sort((a,b)=>a-b)
+        .forEach(price=>{
+
+            const qty = countByPrice[price];
+
+            output += `${price} × ${qty} = ${price * qty}\n`;
+
+        });
+
+    output += "--------------------\n";
+    output += `總數量：${totalDishes}\n`;
+    output += `總金額：${total}\n`;
+
+    document.getElementById("result").innerText = output;
+}
+
+</script>
+
+</body>
+</html>
